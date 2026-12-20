@@ -74,6 +74,23 @@ mvn clean package
 java -jar target/employee-management-leave-tracking-system-0.0.1-SNAPSHOT.jar
 ```
 
+## Container deployment
+
+Docker Engine and the Docker Compose plugin are required. On the host, clone the repository, create a private environment file, and start the app and database:
+
+```bash
+cp .env.example .env
+# Edit .env and replace both sample passwords with different, strong values.
+docker compose up --build -d
+docker compose logs -f app
+```
+
+The application is available at `http://<host>:<APP_PORT>` (port `8080` by default). MySQL is only reachable by the application on the Compose network, and its data persists in the `mysql-data` volume. Use `docker compose down` to stop the services; do not add `--volumes` unless you intend to delete the database.
+
+The included GitHub Actions workflow verifies the Maven build on pushes and pull requests to `main`. It does not publish or deploy the app; configure your VPS or container host to pull the repository and run Compose when you are ready.
+
+> **Before public or commercial use:** this is still a demo application, not a production-ready HR system. Startup schema initialization creates the demo `admin` account (`admin` / `admin123`), and the login/authorization implementation is not suitable for real employee data. Do not expose it publicly or use it for customer data until authentication, password storage, and server-side authorization have been replaced with production-grade controls.
+
 ## Configuration
 
 | Environment variable | Default | Description |
