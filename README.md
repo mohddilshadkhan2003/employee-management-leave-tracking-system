@@ -76,20 +76,32 @@ java -jar target/employee-management-leave-tracking-system-0.0.1-SNAPSHOT.jar
 
 ## Container deployment
 
-Docker Engine and the Docker Compose plugin are required. On the host, clone the repository, create a private environment file, and start the app and database:
+Docker Engine and the Docker Compose plugin are required. On the host, clone the repository, create a private environment file, replace the sample passwords, and start the app and database:
 
 ```bash
 cp .env.example .env
-# Edit .env and replace both sample passwords with different, strong values.
+# Edit .env and use different, strong passwords. Keep .env private.
 docker compose up --build -d
 docker compose logs -f app
 ```
 
 The application is available at `http://<host>:<APP_PORT>` (port `8080` by default). MySQL is only reachable by the application on the Compose network, and its data persists in the `mysql-data` volume. Use `docker compose down` to stop the services; do not add `--volumes` unless you intend to delete the database.
 
-The included GitHub Actions workflow verifies the Maven build on pushes and pull requests to `main`. It does not publish or deploy the app; configure your VPS or container host to pull the repository and run Compose when you are ready.
+The GitHub Actions workflow verifies the Maven build on pushes and pull requests to `main`. The `Publish container` workflow builds and publishes an image to GitHub Container Registry when you push a version tag such as `v1.0.0`; running it manually publishes a commit-SHA-tagged image. After publishing, deploy the chosen image on a Docker host:
 
-> **Before public or commercial use:** this is still a demo application, not a production-ready HR system. Startup schema initialization creates the demo `admin` account (`admin` / `admin123`), and the login/authorization implementation is not suitable for real employee data. Do not expose it publicly or use it for customer data until authentication, password storage, and server-side authorization have been replaced with production-grade controls.
+```bash
+cp .env.example .env
+# Set APP_IMAGE=ghcr.io/mohddilshadkhan2003/employee-management-leave-tracking-system:1.0.0
+# Replace the sample database passwords in .env.
+docker login ghcr.io
+docker compose pull app
+docker compose up -d --no-build
+docker compose logs -f app
+```
+
+For a private package, authenticate the host to GHCR with a read-only package token. Put the app behind a TLS-terminating reverse proxy and restrict host access to the application port. Back up the `mysql-data` volume regularly and test restores; Compose does not provide managed backups or high availability.
+
+> **Commercial-readiness warning:** deployment automation does not make this application a safe SaaS product. It currently has a hard-coded demo `admin` account (`admin` / `admin123`), plaintext password storage, no server-enforced authorization, and no organization/tenant isolation or subscription billing. Do not expose it publicly or process customer or employee data until those controls, security testing, privacy/legal requirements, and operational safeguards are implemented. The current deployment guide is for controlled demonstrations only.
 
 ## Configuration
 
